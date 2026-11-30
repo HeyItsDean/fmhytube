@@ -1,0 +1,602 @@
+[
+  {
+    "name": "José",
+    "channelId": "UCeDKIj0G5XbultKOQnacu_w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Atomic Frontier",
+    "channelId": "UCbCq5Y0WPGimG2jNXhoQxGw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Tara Mooknee",
+    "channelId": "UCash6vxr1eNi5r_JsihPD_g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Jared Henderson",
+    "channelId": "UC2Kyj04yISmHr1V-UlJz4eg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Linus Boman",
+    "channelId": "UCSb-xYOELhIqVr2n9s-b_4w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Dominic Noble",
+    "channelId": "UCPtiXdv7RoU8IkrJeNY73qw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "MarcButEvil",
+    "channelId": "UCc29zhqaTJCkrYHty64_JUQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "KingK",
+    "channelId": "UC18YhnNvyrU2kTwCyj9p5ag",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Glidus",
+    "channelId": "UCx6FUi5hHm78HPslucrVAcA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "DownieLive",
+    "channelId": "UCvjJzc-UcTv2P5LR6NGP2lg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Little Joel",
+    "channelId": "UCEeL4jELzooI7cyrouQzoJg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Jet Lag: The Game",
+    "channelId": "UCxkM67T_Iele-mRVUiBkRqg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Astro Pro",
+    "channelId": "UCDW13ycIiHcl4QVN-YwVy0w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Liam Triforce",
+    "channelId": "UCWQfbcMGyrPDlIU7wV7aAOQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Science Asylum",
+    "channelId": "UCXgNowiGxwwnLeQ7DXTwXPg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Octopus Lady",
+    "channelId": "UC8_YhCUr_HRsLAtSddGeFcw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "abitfrank",
+    "channelId": "UCnmlAM-7-2J4YdSM4LOt2_Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Thought Emporium",
+    "channelId": "UCV5vCi3jPJdURZwAOO_FNfQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "münecat",
+    "channelId": "UCqNpjt_UcMPgm_9gphZgHYA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Ironic Sans",
+    "channelId": "UC2kSoX8NIDuZa1t5NIPwoqw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "ReligionForBreakfast",
+    "channelId": "UCct9aR7HC79Cv2g-9oDOTLw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Taran Van Hemert",
+    "channelId": "UCd0ZD4iCXRXf18p3cA7EQfg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Breaking Taps",
+    "channelId": "UC06HVrkOL33D5lLnCPjr6NQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "CityNerd",
+    "channelId": "UCfgtNfWCtsLKutY-BHzIb9Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Tantacrul",
+    "channelId": "UCl_dlV_7ofr4qeP1drJQ-qg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Sarah Renae Clark",
+    "channelId": "UCibTRXCGW9o16HjUODtvTVQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Luria Petrucci",
+    "channelId": "UCgtaW8lRcPqVnxiOSMWSLVg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "FilmJoy",
+    "channelId": "UCEtB-nx5ngoNJWEzYa-yXBg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Atlas Pro",
+    "channelId": "UCz1oFxMrgrQ82-276UCOU9w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Step Back",
+    "channelId": "UCxTdWpLJurbGlFMWOwXWG_A",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Georgia Dow",
+    "channelId": "UCBNA43Ppw3sCUbq-x2SvP8g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Stewart Hicks",
+    "channelId": "UCYAm24PkejQR2xMgJgn7xwg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "TLDR News",
+    "channelId": "UCSMqateX8OA2s1wsOR2EgJA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "NotesByNiba",
+    "channelId": "UCVE-Dvzz_kpVTKPah6cSlCw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Jessie Gender",
+    "channelId": "UChBcQ24GbjS5xCXm3K4e8-A",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Foreign Man in a Foreign Land",
+    "channelId": "UC1qBXNO9sM4xV0wKC0_SlYQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Not Just Bikes",
+    "channelId": "UC0intLFzLaudFG-xAvUEO-A",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Tom Nicholas",
+    "channelId": "UCxt2r57cLastdmrReiQJkEg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Lady Emily",
+    "channelId": "UCG9fr-NSOwaE65w092RO_AA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "NerdSync",
+    "channelId": "UCURz5rKDgt7YibUSageNhEw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "F.D Signifier",
+    "channelId": "UCgi2u-lGY-2i2ubLsUr6FbQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Paper Skies",
+    "channelId": "UCnmEz-Q8w4meSGoQdd-cQBw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Lola Sebastian",
+    "channelId": "UCVExSO-VMTHDMJoZ2GmZPUQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Sounds Good",
+    "channelId": "UCiuOCDkRu0-ncKMK8K4R96Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Zach Highley",
+    "channelId": "UCaffuWQ2mLfRevosyKoz87Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Aimee Nolte",
+    "channelId": "UCZIB_p5AgVVdxgkYWHeUy-Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Alex&#8217;s Corner",
+    "channelId": "UCnbtlei4RJMHWSUq4LKn_SQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "PantslessPajamas",
+    "channelId": "UCR0O-1cvuPNxDosvSDLpWHg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Chain Bear",
+    "channelId": "UC7u-Dg0jb7g9s7XjmtJrtpg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Mobox Graphics",
+    "channelId": "UCQyp3CBrBSfIynoDosN3c7g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Leo Vader",
+    "channelId": "UCDT-KKAV1iTIoD1j7AZKkYw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Skip Intro",
+    "channelId": "UCKUm503onGg3NatpBtTWHkQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Michael Wuerth",
+    "channelId": "UCFMosWCidEbt6RZfryksd_Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Laura Crone",
+    "channelId": "UCS6Hy72uP6nCbKMfs7hHKKg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Big Joel",
+    "channelId": "UCaN8DZdc8EHo5y1LsQWMiig",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Princess Weekes",
+    "channelId": "UClnCLTkRd1vhQYU1t1HyivQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Extra Credits",
+    "channelId": "UCCODtTcd5M1JavPCOr_Uydg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Maggie Mae Fish",
+    "channelId": "UChBD4NpITiW2CzIz5GwppDA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Neuro Transmissions",
+    "channelId": "UCYLrBefhyp8YyI9VGPbghvw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Efficient Engineer",
+    "channelId": "UCXAS_Ekkq0iFJ9dSUIkcAkw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Jenny Ma",
+    "channelId": "UCC_sp9B1jwesbC5-T04Tt9w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Airplane Mode",
+    "channelId": "UCmmtZ28wLMH2wBcCmB7w4mA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Draw Curiosity",
+    "channelId": "UCOs_jEnQF2ePJzjJTgRtunA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Charles Cornell",
+    "channelId": "UC4PIiYewI1YGyiZvgNlJNrA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Mary Spender",
+    "channelId": "UCpV5A65O3mvaJmlc669cI1A",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Ladyknightthebrave",
+    "channelId": "UC7pBv8EE3FtDZEF3HtnbFjA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Up &#038; Atom",
+    "channelId": "UCSIvk78tK2TiviLQn4fSHaw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Rare Earth",
+    "channelId": "UCtGG8ucQgEJPeUPhJZ4M4jA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Rene Ritchie",
+    "channelId": "UCLBHPoY3NugnZYURxln3fKQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Todd in the Shadows",
+    "channelId": "UCaTSjmqzOO-P8HmtVW3t7sA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Closer Look",
+    "channelId": "UCI9DUIgtRGHNH_HmSTcfUbA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Dom Burgess",
+    "channelId": "UCGI000V6ZIAQf97MNybAaLQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Adam Neely",
+    "channelId": "UCnkp4xDOwqqJD7sSM3xdUiQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Soph&#8217;s Notes",
+    "channelId": "UC-Qj80avWItNRjkZ41rzHyw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "People Make Games",
+    "channelId": "UCZB6V9fUov0Mx_us3MWWILg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Jordan Harrod",
+    "channelId": "UC1H1NWNTG2Xi3pt85ykVSHA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Just Write",
+    "channelId": "UCx0L2ZdYfiq-tsAXb8IXpQg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Captain Midnight",
+    "channelId": "UCROQqK3_z79JuTetNP3pIXQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Royal Ocean Film Society",
+    "channelId": "UCWq-qJSudqKrzquTVep9Jwg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Mia Mulder",
+    "channelId": "UC_OttpBEWWzSUlZbk5qmhSA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Cogito",
+    "channelId": "UCKMnl27hDMKvch--noWe5CA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Hello Future Me",
+    "channelId": "UCFQMO-YL87u-6Rt8hIVsRjA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Kat Blaque",
+    "channelId": "UCxFWzKZa74SyAqpJyVlG5Ew",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Like Stories of Old",
+    "channelId": "UCs7nPQIEba0T3tGOWWsZpJQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Our Changing Climate",
+    "channelId": "UCNXvxXpDJXp-mZu3pFMzYHQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Nando v Movies",
+    "channelId": "UCf29Sq6-XxLQG_XuJwMHaFg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Trace Dominguez",
+    "channelId": "UCerL4WZxy37tdPyDt2x3zMA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Mariana&#8217;s Study Corner",
+    "channelId": "UCEHp_b02I0GvTYCBPX_0w1g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Mustard",
+    "channelId": "UC1ZBQ-F-yktYD4m5AzM6pww",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "misteramazing",
+    "channelId": "UCUG9w-kUDyIenbVnldsa6ug",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Lindsay Ellis",
+    "channelId": "UCG1h-Wqjtwz7uUANw6gazRw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Imaginary Ambition",
+    "channelId": "UCP5bYRGZUJMG93AVoMekz9g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Feature History",
+    "channelId": "UCHdluULl5c7bilx1x1TGzJQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Isaac Arthur",
+    "channelId": "UCZFipeZtQM5CKUjx6grh54g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Simon Clark",
+    "channelId": "UCRRr_xrOm66qaigIbwFLvbQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Super Bunnyhop",
+    "channelId": "UCWqr2tH3dPshNhPjV5h1xRw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Science with Katie",
+    "channelId": "UCyFUl1BHR7rN6549LGa2e5Q",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "kaptainkristian",
+    "channelId": "UCuPgdqQKpq4T4zeqmTelnFg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "LowSpecGamer",
+    "channelId": "UCQkd05iAYed2-LOmhjzDG6g",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "WonderWhy",
+    "channelId": "UCcEPmwpXKrKzZahqjwpIAsQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Kento Bento",
+    "channelId": "UCLOwKVD0bYHxaDZxXkK4piw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "The Exploration with William C. Fox",
+    "channelId": "UCyuAKnN3g2fZ7_R9irgEUZQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Here&#8217;s the Bad Version",
+    "channelId": "UCNwJDNN4ib8zqp5Apcj4I9w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "City Beautiful",
+    "channelId": "UCGc8ZVCsrR3dAuhvUbkbToQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "12tone",
+    "channelId": "UCTUtqcDkzw7bisadh6AOx5w",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Patrick (H) Willems",
+    "channelId": "UCF1fG3gT44nGTPU2sVLoFWg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Thomas Frank",
+    "channelId": "UCG-KntY7aVnIGXYEBQvmBAQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Sam O&#8217;Nella",
+    "channelId": "UC1DTYW241WD64ah5BFWn4JA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "T1J",
+    "channelId": "UCajw8zd6DPpXOuF6d22Fjkw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Suibhne",
+    "channelId": "UCQD-0MjUbDBwm2UTVYr0Dag",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Polyphonic",
+    "channelId": "UCXkNod_JcH7PleOjwK_8rYQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Middle 8",
+    "channelId": "UCfeppgcy70ERp4gQrsYijsg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Knowing Better",
+    "channelId": "UC8XjmAEDVZSCQjI150cb4QA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Ms Beautyphile",
+    "channelId": "UC5gI4wshlCozPRgYaBIHREQ",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Alt Shift X",
+    "channelId": "UCveZqqGewoyPiacooywP5Ig",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Lessons from the Screenplay",
+    "channelId": "UCErSSa3CaP_GJxmFpdjG9Jw",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Terrible Writing Advice",
+    "channelId": "UC3ogrx6d9oohf6D42G44j1A",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "TechAltar",
+    "channelId": "UCtZO3K2p8mqFwiKWb9k7fXA",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "PolyMatter",
+    "channelId": "UCgNg3vwj3xt7QOrcIDaHdFg",
+    "source": "Nebula / Standard"
+  },
+  {
+    "name": "Real Engineering",
+    "channelId": "UCR1IuLEqb6UEA_zQ81kwXfg",
+    "source": "Nebula / Standard"
+  }
+]

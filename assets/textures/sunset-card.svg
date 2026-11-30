@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="150" viewBox="0 0 480 150">
+  <rect width="480" height="150" fill="#f6df9e"/>
+  <path d="M0 70c60-18 102-16 160-5 76 14 125 2 196-7 55-7 88-2 124 8v84H0z" fill="#f5b15f" opacity="0.38"/>
+  <path d="M0 96h480v54H0z" fill="#5d89a9"/>
+  <path d="M0 106h480M0 116h480M0 126h480M0 136h480" stroke="#2f6795" stroke-width="5" opacity="0.45"/>
+  <path d="M205 84a35 35 0 0 1 70 0z" fill="#e96b38"/>
+  <path d="M120 94h240M145 106h190M170 118h140M200 130h80" stroke="#f7d28a" stroke-width="8" opacity="0.8"/>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="7"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="480" height="150" filter="url(#grain)" opacity="0.1"/>
+</svg>

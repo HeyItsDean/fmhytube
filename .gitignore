@@ -1,0 +1,13 @@
+pipeline/.cache/
+pipeline/build.log
+node_modules/
+.DS_Store
+.env
+.env.*
+.wrangler/
+.freebuff/
+existing_ids.json
+batches_*/
+purge_shorts/
+data/*.db
+

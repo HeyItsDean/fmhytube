@@ -1,0 +1,14 @@
+data/*.db*
+data/transcripts/**
+data/transcripts/*
+.wrangler/**
+.wrangler/*
+*.sql
+*.mjs
+pipeline/**
+scripts/**
+server/**
+.git/**
+.freebuff/**
+batches*/**
+existing_ids.json

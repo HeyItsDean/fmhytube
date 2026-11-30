@@ -1,0 +1,1272 @@
+/**
+ * suntube Cloudflare Worker
+ * Backed by Cloudflare D1 (suntube-db) and Cloudflare Workers Assets.
+ */
+
+import CHANNEL_AVATARS from "./data/channel_avatars.js";
+import CHANNELS from "./data/channels.js";
+import { PartyManager, PUSHER_CONFIG, processPartyJoin, processPartyEvent } from "./server/party.mjs";
+
+const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1571846581559492638/MOczUE9Jtp540xV7JB6Z78JcEH0MxUQIS7dEHow6ZxRBRkzHhCFAsob47_VxP4UDp83j";
+const DISCORD_REPORT_WEBHOOK_URL = "https://discord.com/api/webhooks/1576101521698066432/aXuOnPgC6zVh-csU31mGk4rvytztgrJJXcbJS9jcu_FJ0kCF2KDuZ_FDPzAgePxBvIKj";
+
+const CATEGORY_MAP = {
+  "coding-software-ai": ["coding-software-ai", "tech", "creator-tools"],
+  "maths-engineering": ["maths-engineering", "engineering"],
+  "physics-chemistry-space": ["physics-chemistry-space", "science"],
+  "biology-medicine": ["biology-medicine", "health"],
+  "history-mythology": ["history-mythology", "history"],
+  "philosophy-psychology": ["philosophy-psychology"],
+  "art-music-design": ["art-music-design", "music", "arts", "design", "fashion"],
+  "video-essays": ["video-essays", "storytelling", "originals"],
+  "game-design-essays": ["game-design-essays", "gaming-challenges"],
+  "edutainment": ["edutainment"],
+  "tech-news-hardware": ["tech-news-hardware"],
+  "food-and-drink": ["food-and-drink", "food"],
+  "craft-restore": ["craft-restore", "making-things"],
+  "travel-socioculture": ["travel-socioculture", "culture", "urbanism", "travel"],
+  "sports": ["sports"],
+  "automobiles-aviation": ["automobiles-aviation"],
+  "business-law": ["business-law", "money"],
+  "world-news-geopolitics": ["world-news-geopolitics", "news"],
+  "creepy-horror-weird": ["creepy-horror-weird", "true-crime"],
+  "anime-movies-books": ["anime-movies-books", "film-tv", "animation", "fiction"],
+  "comedy": ["comedy", "entertainment"],
+  "stand-up-performance": ["stand-up-performance"],
+  "misc": ["misc", "productivity"],
+};
+
+const FORUM_TAG_MAP = {
+  "coding-software-ai": "1571850760902287391",
+  "tech-news-hardware": "1571850760902287391",
+  "maths-engineering": "1571850811468943400",
+  "physics-chemistry-space": "1571850811468943400",
+  "biology-medicine": "1571850811468943400",
+  "video-essays": "1571850906474123385",
+  "history-mythology": "1571850977655660605",
+  "world-news-geopolitics": "1571850977655660605",
+  "business-law": "1571850977655660605",
+  "travel-socioculture": "1571850977655660605",
+  "art-music-design": "1571851026296872970",
+  "anime-movies-books": "1571851026296872970",
+  "craft-restore": "1571851208321138739",
+  "automobiles-aviation": "1571851208321138739",
+  "food-and-drink": "1571851208321138739",
+  "philosophy-psychology": "1571851277254664314",
+  "game-design-essays": "1571851336302202971",
+  "edutainment": "1571851397278732318",
+  "creepy-horror-weird": "1571851397278732318",
+  "comedy": "1571851397278732318",
+  "stand-up-performance": "1571851397278732318",
+  "misc": "1571851397278732318",
+};
+
+function resolveForumTagId(rawCategory) {
+  if (!rawCategory) return null;
+  const normalized = rawCategory.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+  for (const [key, tagId] of Object.entries(FORUM_TAG_MAP)) {
+    if (normalized.includes(key) || key.includes(normalized)) return tagId;
+  }
+  if (/code|coding|software|dev|tech|hardware/i.test(rawCategory)) return "1571850760902287391";
+  if (/math|science|physics|chem|space|bio|med/i.test(rawCategory)) return "1571850811468943400";
+  if (/essay|story/i.test(rawCategory)) return "1571850906474123385";
+  if (/history|myth|news|law|crime|travel|culture/i.test(rawCategory)) return "1571850977655660605";
+  if (/art|music|design|movie|book|anime/i.test(rawCategory)) return "1571851026296872970";
+  if (/craft|restore|car|auto|food|drink|cook/i.test(rawCategory)) return "1571851208321138739";
+  if (/phil|psych/i.test(rawCategory)) return "1571851277254664314";
+  if (/game/i.test(rawCategory)) return "1571851336302202971";
+  if (/edu|comedy|stand-up/i.test(rawCategory)) return "1571851397278732318";
+  return null;
+}
+
+const CANONICAL_CATEGORIES = [
+  { id: "coding-software-ai", slug: "coding-software-ai", label: "Coding / Software / AI", icon: "" },
+  { id: "maths-engineering", slug: "maths-engineering", label: "Maths / Engineering", icon: "" },
+  { id: "physics-chemistry-space", slug: "physics-chemistry-space", label: "Physics / Chemistry / Space", icon: "" },
+  { id: "video-essays", slug: "video-essays", label: "Video Essays", icon: "" },
+  { id: "history-mythology", slug: "history-mythology", label: "History / Mythology", icon: "" },
+  { id: "edutainment", slug: "edutainment", label: "Edutainment", icon: "" },
+  { id: "art-music-design", slug: "art-music-design", label: "Art / Music / Design", icon: "" },
+  { id: "philosophy-psychology", slug: "philosophy-psychology", label: "Philosophy / Psychology", icon: "" },
+  { id: "game-design-essays", slug: "game-design-essays", label: "Game Design / Essays", icon: "" },
+  { id: "tech-news-hardware", slug: "tech-news-hardware", label: "Tech News / Hardware", icon: "" },
+  { id: "biology-medicine", slug: "biology-medicine", label: "Biology / Medicine", icon: "" },
+  { id: "food-and-drink", slug: "food-and-drink", label: "Food & Drink", icon: "" },
+  { id: "craft-restore", slug: "craft-restore", label: "Craft / Restore", icon: "" },
+  { id: "travel-socioculture", slug: "travel-socioculture", label: "Travel / Socioculture", icon: "" },
+  { id: "world-news-geopolitics", slug: "world-news-geopolitics", label: "World News / Geopolitics", icon: "" },
+  { id: "business-law", slug: "business-law", label: "Business / Law", icon: "" },
+  { id: "sports", slug: "sports", label: "Sports", icon: "" },
+  { id: "automobiles-aviation", slug: "automobiles-aviation", label: "Automobiles / Aviation", icon: "" },
+  { id: "creepy-horror-weird", slug: "creepy-horror-weird", label: "Creepy / Horror / Weird", icon: "" },
+  { id: "anime-movies-books", slug: "anime-movies-books", label: "Anime / Movies / Books", icon: "" },
+  { id: "comedy", slug: "comedy", label: "Comedy", icon: "" },
+  { id: "stand-up-performance", slug: "stand-up-performance", label: "Stand Up / Performance", icon: "" },
+  { id: "misc", slug: "misc", label: "Misc & Curiosities", icon: "" },
+];
+
+const REVERSE_CATEGORY_MAP = {};
+for (const [canonical, aliases] of Object.entries(CATEGORY_MAP)) {
+  for (const alias of aliases) {
+    REVERSE_CATEGORY_MAP[alias] = canonical;
+  }
+}
+
+function normalizeVideoRow(v) {
+  if (!v) return v;
+  let slug = v.category_slug || v.categorySlug || "";
+  let cat = v.category || "";
+
+  if (v.channel && /real engineering/i.test(v.channel)) {
+    slug = "maths-engineering";
+    cat = "Maths / Engineering";
+  } else if (REVERSE_CATEGORY_MAP[slug]) {
+    slug = REVERSE_CATEGORY_MAP[slug];
+    const found = CANONICAL_CATEGORIES.find((c) => c.slug === slug);
+    if (found) cat = found.label;
+  }
+
+  const avatar = (v.channel_id && CHANNEL_AVATARS[v.channel_id]) ||
+                 (v.channel && CHANNEL_AVATARS[v.channel]) ||
+                 (v.channel_handle && CHANNEL_AVATARS[v.channel_handle]) ||
+                 v.channel_avatar ||
+                 v.channelAvatar ||
+                 "";
+
+  return {
+    ...v,
+    category: cat,
+    category_slug: slug,
+    categorySlug: slug,
+    channel_avatar: avatar,
+    channelAvatar: avatar,
+  };
+}
+
+function jsonResponse(data, status = 200, maxAge = 0, ctx = null, cacheKey = null) {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET, POST, HEAD, OPTIONS",
+    "access-control-allow-headers": "Content-Type",
+  };
+  if (maxAge > 0) {
+    headers["cache-control"] = `public, max-age=${maxAge}, s-maxage=${maxAge * 2}`;
+  }
+  const response = new Response(JSON.stringify(data), {
+    status,
+    headers,
+  });
+  if (ctx && cacheKey && status === 200 && maxAge > 0 && typeof caches !== "undefined") {
+    try {
+      ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+    } catch {}
+  }
+  return response;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// In-Memory Rate Limiter per Cloudflare edge isolate (Zero cost, no external KV needed)
+const rateLimitBuckets = new Map();
+
+function checkRateLimit(ip, endpoint, maxRequests, windowSeconds) {
+  if (!ip || ip === "unknown") return true;
+  const now = Date.now();
+  const key = `${endpoint}:${ip}`;
+  let record = rateLimitBuckets.get(key);
+
+  if (!record || now > record.resetAt) {
+    record = { count: 1, resetAt: now + windowSeconds * 1000 };
+    rateLimitBuckets.set(key, record);
+    return true;
+  }
+
+  record.count++;
+  if (record.count > maxRequests) {
+    return false;
+  }
+
+  // Periodic pruning of expired entries
+  if (rateLimitBuckets.size > 2000) {
+    for (const [k, v] of rateLimitBuckets.entries()) {
+      if (now > v.resetAt) rateLimitBuckets.delete(k);
+    }
+  }
+
+  return true;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, HEAD, OPTIONS",
+          "access-control-allow-headers": "Content-Type",
+        },
+      });
+    }
+
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    // Edge Cache Match for API GET requests (zero Worker CPU & zero D1 reads on hits)
+    // Feeds without search/channel rotate freely; search queries, channel feeds and static endpoints are cached at edge
+    const isSearchFeed = pathname === "/api/feed" && (url.searchParams.has("q") || url.searchParams.has("channel"));
+    const isApiGet = request.method === "GET" && pathname.startsWith("/api/") && (pathname !== "/api/feed" || isSearchFeed);
+    let cacheKey = null;
+    if (isApiGet && typeof caches !== "undefined") {
+      try {
+        const cacheUrl = new URL(url.toString());
+        if (isSearchFeed) {
+          cacheUrl.searchParams.delete("seed");
+        }
+        cacheKey = new Request(cacheUrl.toString(), {
+          method: "GET",
+          headers: { "accept": "application/json" },
+        });
+        const cached = await caches.default.match(cacheKey);
+        if (cached) return cached;
+      } catch {}
+    }
+
+    // API: Channels Directory (Cached for 1 day)
+    if (pathname === "/api/channels") {
+      return jsonResponse(
+        {
+          channels: CHANNELS,
+          total: CHANNELS.length,
+        },
+        200,
+        86400,
+        ctx,
+        cacheKey
+      );
+    }
+
+    // API: Categories (Cached for 1 day)
+    if (pathname === "/api/categories") {
+      return jsonResponse(
+        {
+          categories: CANONICAL_CATEGORIES,
+        },
+        200,
+        86400,
+        ctx,
+        cacheKey
+      );
+    }
+
+    // API: Suggest Channel (Dispatches rich Discord embed with multi-layer abuse protection)
+    if (pathname === "/api/suggest-channel") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+
+      // 1. Origin & Referer Verification (Blocks automated cross-site POSTs)
+      const origin = request.headers.get("origin") || "";
+      const referer = request.headers.get("referer") || "";
+      const isAllowedOrigin = (
+        !origin ||
+        origin.includes("suntown.town") ||
+        origin.includes("localhost") ||
+        origin.includes("127.0.0.1") ||
+        referer.includes("suntown.town") ||
+        referer.includes("localhost") ||
+        referer.includes("127.0.0.1")
+      );
+      if (!isAllowedOrigin) {
+        return jsonResponse({ error: "Forbidden: Invalid request origin." }, 403);
+      }
+
+      // 2. IP Rate Limiting: Max 3 suggestions per 10 minutes per IP
+      const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown";
+      if (!checkRateLimit(clientIp, "suggest", 3, 600)) {
+        return jsonResponse({
+          error: "You have submitted multiple suggestions recently. Please wait a few minutes before submitting another."
+        }, 429);
+      }
+
+      try {
+        const body = await request.json();
+
+        // 3. Bot Honeypot Trap: If hidden bot-fields are populated, silently return 200 without calling Discord
+        if (body.hp || body.website_verification_code || body.website || body.email_confirm) {
+          return jsonResponse({
+            success: true,
+            message: "Channel suggestion submitted successfully! Thank you for helping curate suntube.",
+          });
+        }
+
+        const channel = (body.channel || "").trim();
+        const category = (body.category || "").trim();
+        const reason = (body.reason || "").trim();
+        const submitter = (body.submitter || "").trim();
+
+        // 4. Strict input length bounds
+        if (!channel || channel.length < 2 || channel.length > 250) {
+          return jsonResponse({ error: "Please enter a valid channel link or @handle (2–250 characters)." }, 400);
+        }
+
+        const cleanReason = reason ? (reason.length > 1000 ? reason.slice(0, 1000) + "..." : reason) : "*No notes provided*";
+        const cleanSubmitter = submitter ? (submitter.length > 100 ? submitter.slice(0, 100) : submitter) : "Anonymous Learner";
+        const cleanCategory = category ? (category.length > 100 ? category.slice(0, 100) : category) : "General / Unspecified";
+
+        const reqHost = (request.headers.get("host") || "").toLowerCase();
+        const isFmhyReq = reqHost.includes("fmhy");
+        const curatorName = isFmhyReq ? "fmhytube Curator" : "suntube Curator";
+        const footerText = isFmhyReq ? "fmhytube • fmhytube.suntown.town" : "suntube • tube.suntown.town";
+
+        const threadTitle = `[${cleanCategory.slice(0, 20)}] ${channel}`.slice(0, 95);
+        const forumTagId = resolveForumTagId(cleanCategory);
+        const discordPayload = {
+          thread_name: threadTitle,
+          applied_tags: forumTagId ? [forumTagId] : [],
+          username: curatorName,
+          embeds: [
+            {
+              title: "Channel Suggestion",
+              color: 0xf06d3f,
+              fields: [
+                {
+                  name: "Channel",
+                  value: channel,
+                  inline: false,
+                },
+                {
+                  name: "Category",
+                  value: cleanCategory,
+                  inline: true,
+                },
+                {
+                  name: "Submitted By",
+                  value: cleanSubmitter,
+                  inline: true,
+                },
+                {
+                  name: "Notes / Best Video",
+                  value: cleanReason,
+                  inline: false,
+                },
+              ],
+              footer: {
+                text: footerText,
+              },
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        };
+
+        const targetWebhook = env.DISCORD_WEBHOOK_URL || DISCORD_WEBHOOK_URL;
+        const webhookRes = await fetch(targetWebhook, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(discordPayload),
+        });
+
+        if (!webhookRes.ok) {
+          const errText = await webhookRes.text();
+          return jsonResponse({ error: "Discord webhook failed", details: errText }, 502);
+        }
+
+        return jsonResponse({
+          success: true,
+          message: "Channel suggestion submitted successfully! Thank you for helping curate suntube.",
+        });
+      } catch (err) {
+        return jsonResponse({ error: err.message, fallback: true, items: [] }, 200);
+      }
+    }
+
+    // API: Report Video or Channel (Posts to Discord Report Webhook)
+    if (pathname === "/api/report") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+
+      const origin = request.headers.get("origin") || "";
+      const referer = request.headers.get("referer") || "";
+      const isAllowedOrigin = (
+        !origin ||
+        origin.includes("suntown.town") ||
+        origin.includes("localhost") ||
+        origin.includes("127.0.0.1") ||
+        referer.includes("suntown.town") ||
+        referer.includes("localhost") ||
+        referer.includes("127.0.0.1")
+      );
+      if (!isAllowedOrigin) {
+        return jsonResponse({ error: "Forbidden: Invalid request origin." }, 403);
+      }
+
+      const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown";
+      if (!checkRateLimit(clientIp, "report", 5, 600)) {
+        return jsonResponse({
+          error: "You have submitted multiple reports recently. Please wait a few minutes before submitting another."
+        }, 429);
+      }
+
+      try {
+        const body = await request.json();
+
+        if (body.hp || body.website_verification_code || body.website || body.email_confirm) {
+          return jsonResponse({
+            success: true,
+            message: "Report submitted. Thank you for helping keep the directory clean."
+          });
+        }
+
+        const type = body.type === "channel" ? "channel" : "video";
+        const targetTitle = String(body.targetTitle || "").trim().slice(0, 200);
+        const targetId = String(body.targetId || "").trim().slice(0, 120);
+        const targetUrl = String(body.targetUrl || "").trim().slice(0, 300);
+        const channel = String(body.channel || "").trim().slice(0, 120);
+        const reason = String(body.reason || "").trim().slice(0, 120);
+        const details = String(body.details || "").trim().slice(0, 1000);
+        const submitter = String(body.submitter || "").trim().slice(0, 100);
+
+        if (!targetTitle || !reason) {
+          return jsonResponse({ error: "Please select a reason for this report." }, 400);
+        }
+
+        const reqHost = (request.headers.get("host") || "").toLowerCase();
+        const isFmhyReq = reqHost.includes("fmhy");
+        const curatorName = isFmhyReq ? "fmhytube Moderation" : "suntube Moderation";
+        const footerText = isFmhyReq ? "fmhytube • fmhytube.suntown.town" : "suntube • tube.suntown.town";
+
+        const fields = [
+          {
+            name: type === "channel" ? "Channel" : "Video",
+            value: targetUrl ? `[${targetTitle}](${targetUrl})` : targetTitle,
+            inline: false,
+          },
+          {
+            name: "Reason",
+            value: reason,
+            inline: true,
+          },
+          {
+            name: "Reported By",
+            value: submitter || "Anonymous",
+            inline: true,
+          },
+        ];
+
+        if (type === "video" && channel) {
+          fields.push({ name: "Channel", value: channel, inline: true });
+        }
+        if (targetId) {
+          fields.push({ name: "ID / Handle", value: `\`${targetId}\``, inline: true });
+        }
+        if (details) {
+          fields.push({ name: "Details", value: details, inline: false });
+        }
+
+        const discordPayload = {
+          username: curatorName,
+          embeds: [
+            {
+              title: type === "channel" ? "Channel Report" : "Video Report",
+              color: 0xe53935,
+              fields,
+              footer: { text: footerText },
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        };
+
+        const targetWebhook = env.DISCORD_REPORT_WEBHOOK_URL || DISCORD_REPORT_WEBHOOK_URL;
+        const webhookRes = await fetch(targetWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(discordPayload),
+        });
+
+        if (!webhookRes.ok) {
+          const errText = await webhookRes.text();
+          return jsonResponse({ error: "Discord webhook failed", details: errText }, 502);
+        }
+
+        return jsonResponse({
+          success: true,
+          message: "Report submitted. Thank you for helping keep the directory clean.",
+        });
+      } catch (err) {
+        return jsonResponse({ error: err.message }, 500);
+      }
+    }
+
+    // API: Stats (Catalog totals - Zero D1 reads, cached for 1 day)
+    if (pathname === "/api/stats") {
+      return jsonResponse(
+        {
+          videoCount: 184803,
+          channelCount: 770,
+        },
+        200,
+        86400,
+        ctx,
+        cacheKey
+      );
+    }
+
+    // API: Single Video (Indexed primary key lookup)
+    if (pathname === "/api/video") {
+      try {
+        const id = url.searchParams.get("id");
+        if (!id) return jsonResponse({ error: "Missing video id" }, 400);
+        const row = await env.DB.prepare("SELECT * FROM videos WHERE id = ?").bind(id).first();
+        if (!row) return jsonResponse({ error: "Video not found" }, 404);
+        return jsonResponse(normalizeVideoRow(row), 200, 3600, ctx, cacheKey);
+      } catch (err) {
+        return jsonResponse({ error: err.message, fallback: true, items: [] }, 200);
+      }
+    }
+
+const globalMemoryRooms = new Map();
+
+function createPartyManager(env, origin = "https://fmhytube.suntown.town") {
+  const manager = new PartyManager(
+    async (videoId) => {
+      if (!videoId) return false;
+      try {
+        const row = await env.DB.prepare("SELECT id FROM videos WHERE id = ?").bind(videoId).first();
+        return Boolean(row);
+      } catch {
+        return false;
+      }
+    },
+    async (videoId, historyIds) => {
+      if (!videoId) return [];
+      try {
+        let cat = "";
+        if (videoId) {
+          const v = await env.DB.prepare("SELECT category_slug FROM videos WHERE id = ?").bind(videoId).first();
+          if (v) cat = v.category_slug;
+        }
+        const cleanEx = (historyIds || []).filter(Boolean);
+        const exClause = cleanEx.length > 0 ? `AND id NOT IN (${cleanEx.map(() => "?").join(",")})` : "";
+        if (cat && videoId) {
+          const sql = `SELECT id, title, channel, channel_avatar, duration, thumb, category, category_slug FROM videos WHERE category_slug = ? AND id != ? ${exClause} ORDER BY quality DESC LIMIT 24`;
+          const { results } = await env.DB.prepare(sql).bind(cat, videoId, ...cleanEx).all();
+          if (results && results.length >= 4) return results;
+        }
+        const fallbackSql = `SELECT id, title, channel, channel_avatar, duration, thumb, category, category_slug FROM videos WHERE 1=1 ${exClause} ORDER BY quality DESC LIMIT 24`;
+        const stmt = env.DB.prepare(fallbackSql);
+        const { results } = cleanEx.length > 0 ? await stmt.bind(...cleanEx).all() : await stmt.all();
+        return results || [];
+      } catch (err) {
+        console.error("fetchRecommendations D1 error:", err);
+        return [];
+      }
+    }
+  );
+
+  // Link in-memory rooms across requests on this isolate
+  manager.rooms = globalMemoryRooms;
+
+  manager.loadRoomFromDb = async (roomId) => {
+    if (!roomId) return null;
+    const cleanId = roomId.toLowerCase().trim();
+    if (globalMemoryRooms.has(cleanId)) return globalMemoryRooms.get(cleanId);
+
+    // 1. Try Cloudflare Edge Cache (works across all worker isolates/colos)
+    try {
+      const cacheReq = new Request(`${origin}/__party_room_cache/${cleanId}`);
+      const cached = await caches.default.match(cacheReq);
+      if (cached) {
+        const data = await cached.json();
+        const participants = new Map();
+        (data.participants || []).forEach((p) => participants.set(p.userId, p));
+        const roomObj = {
+          ...data,
+          participants,
+          hostSocket: null,
+        };
+        globalMemoryRooms.set(cleanId, roomObj);
+        return roomObj;
+      }
+    } catch (_) {}
+
+    // 2. Try D1 if quota allows
+    if (env.DB) {
+      try {
+        const row = await env.DB.prepare("SELECT * FROM party_rooms WHERE room_id = ?").bind(cleanId).first();
+        if (row) {
+          const extra = JSON.parse(row.state_json || "{}");
+          const participants = new Map();
+          (extra.participants || []).forEach((p) => participants.set(p.userId, p));
+          const roomObj = {
+            roomId: row.room_id,
+            hostUserId: row.host_user_id,
+            hostSocket: null,
+            currentVideoId: row.current_video_id || null,
+            isPlaying: Boolean(row.is_playing),
+            lastKnownTime: row.last_known_time || 0,
+            lastUpdatedAt: row.last_updated_at || Date.now(),
+            participants,
+            queue: extra.queue || [],
+            history: extra.history || (row.current_video_id ? [row.current_video_id] : []),
+            recommendations: extra.recommendations || [],
+            votes: extra.votes || {},
+            category: extra.category || "",
+            roomBoosts: extra.roomBoosts || {},
+            createdAt: row.updated_at || Date.now(),
+          };
+          globalMemoryRooms.set(cleanId, roomObj);
+          return roomObj;
+        }
+      } catch (err) {
+        console.error("D1 loadRoom error:", err);
+      }
+    }
+    return null;
+  };
+
+  manager.saveRoomToDb = async (room) => {
+    if (!room || !room.roomId) return;
+    const cleanId = room.roomId.toLowerCase().trim();
+    globalMemoryRooms.set(cleanId, room);
+
+    // 1. Save to Cloudflare Edge Cache (survives worker restarts and D1 read limits)
+    try {
+      const cacheReq = new Request(`${origin}/__party_room_cache/${cleanId}`);
+      const serializable = {
+        roomId: room.roomId,
+        hostUserId: room.hostUserId,
+        currentVideoId: room.currentVideoId,
+        isPlaying: room.isPlaying,
+        lastKnownTime: room.lastKnownTime,
+        lastUpdatedAt: room.lastUpdatedAt,
+        participants: Array.from(room.participants.values()),
+        queue: room.queue || [],
+        history: room.history || [],
+        recommendations: room.recommendations || [],
+        votes: room.votes || {},
+        category: room.category || "",
+        roomBoosts: room.roomBoosts || {},
+      };
+      const cacheRes = new Response(JSON.stringify(serializable), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        },
+      });
+      await caches.default.put(cacheReq, cacheRes);
+    } catch (_) {}
+
+    // 2. Try D1 if quota allows
+    if (env.DB) {
+      try {
+        const extra = JSON.stringify({
+          participants: Array.from(room.participants.values()),
+          queue: room.queue || [],
+          history: room.history || [],
+          votes: room.votes || {},
+          recommendations: room.recommendations || [],
+          category: room.category || "",
+          roomBoosts: room.roomBoosts || {},
+        });
+        await env.DB.prepare(
+          "INSERT INTO party_rooms (room_id, host_user_id, current_video_id, is_playing, last_known_time, last_updated_at, state_json, updated_at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT(room_id) DO UPDATE SET " +
+          "host_user_id = excluded.host_user_id, " +
+          "current_video_id = excluded.current_video_id, " +
+          "is_playing = excluded.is_playing, " +
+          "last_known_time = excluded.last_known_time, " +
+          "last_updated_at = excluded.last_updated_at, " +
+          "state_json = excluded.state_json, " +
+          "updated_at = excluded.updated_at"
+        ).bind(
+          room.roomId,
+          room.hostUserId,
+          room.currentVideoId || null,
+          room.isPlaying ? 1 : 0,
+          room.lastKnownTime || 0,
+          room.lastUpdatedAt || Date.now(),
+          extra,
+          Date.now()
+        ).run();
+      } catch (err) {
+        console.error("D1 saveRoom error:", err);
+      }
+    }
+  };
+
+  manager.deleteRoomFromDb = async (roomId) => {
+    if (!roomId) return;
+    const cleanId = roomId.toLowerCase().trim();
+    globalMemoryRooms.delete(cleanId);
+    try {
+      const cacheReq = new Request(`${origin}/__party_room_cache/${cleanId}`);
+      await caches.default.delete(cacheReq);
+    } catch (_) {}
+    if (env.DB) {
+      try {
+        await env.DB.prepare("DELETE FROM party_rooms WHERE room_id = ?").bind(cleanId).run();
+      } catch (err) {
+        console.error("D1 deleteRoom error:", err);
+      }
+    }
+  };
+
+  return manager;
+}
+
+    // API: Watch Party Curated Video Validator (Single indexed primary-key row read: 1 row)
+    if (pathname === "/api/party/validate") {
+      try {
+        const id = (url.searchParams.get("id") || "").trim();
+        if (!id) return jsonResponse({ valid: false, error: "Missing video id" }, 400);
+        const row = await env.DB.prepare("SELECT id FROM videos WHERE id = ?").bind(id).first();
+        return jsonResponse({ valid: Boolean(row), id }, 200);
+      } catch (err) {
+        return jsonResponse({ valid: false, error: err.message }, 500);
+      }
+    }
+
+    if (pathname === "/api/party/config") {
+      return jsonResponse({
+        key: PUSHER_CONFIG.key,
+        cluster: PUSHER_CONFIG.cluster,
+      }, 200);
+    }
+
+    if (pathname === "/api/party/join" && request.method === "POST") {
+      try {
+        const payload = await request.json();
+        const manager = createPartyManager(env, url.origin);
+        const syncState = await processPartyJoin(manager, payload);
+        return jsonResponse(syncState, syncState.error ? 400 : 200);
+      } catch (err) {
+        return jsonResponse({ error: err.message }, 500);
+      }
+    }
+
+    if (pathname === "/api/party/event") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
+          },
+        });
+      }
+      if (request.method === "POST") {
+        try {
+          const payload = await request.json();
+          const manager = createPartyManager(env, url.origin);
+          const result = await processPartyEvent(manager, payload);
+          return jsonResponse(result, result.error ? 400 : 200);
+        } catch (err) {
+          return jsonResponse({ error: err.message }, 500);
+        }
+      }
+    }
+
+    // API: Watch Party Native WebSocket Connection
+    if (pathname === "/api/party/ws") {
+      return jsonResponse({ message: "In production, real-time messaging is handled via Pusher Channels." }, 200);
+    }
+
+    // API: Feed (High-efficiency B-tree indexed read — strictly reads requested limit, zero whole-table scans)
+    if (pathname === "/api/feed") {
+      // Rate Limiting on Feed API: Max 60 requests per minute per IP to protect daily worker quota
+      const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown";
+      if (!checkRateLimit(clientIp, "feed", 60, 60)) {
+        return jsonResponse({
+          error: "Rate limit exceeded. Please wait a moment before refreshing again.",
+          items: [],
+          hasMore: false,
+        }, 429);
+      }
+
+      try {
+        const area = url.searchParams.get("area") || "";
+        const q = (url.searchParams.get("q") || "").trim();
+        const channel = (url.searchParams.get("channel") || "").trim();
+        const page = Math.max(1, parseInt(url.searchParams.get("page"), 10) || 1);
+        const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit"), 10) || 36));
+        const offset = (page - 1) * limit;
+
+        const matchedSlugs = area ? (CATEGORY_MAP[area] || [area]) : [];
+
+        // Direct Channel Page Query via SQLite FTS5 Index (Zero whole-table scans, 0 row writes)
+        if (channel) {
+          const clean = channel.replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+          const ftsTokens = clean.split(/\s+/).filter(Boolean).map((w) => `"${w}"`).join(" ");
+          if (ftsTokens) {
+            try {
+              const ftsSql = `
+                SELECT v.* FROM videos_fts f
+                JOIN videos v ON f.id = v.id
+                WHERE videos_fts MATCH ?
+                ORDER BY v.published DESC
+                LIMIT ? OFFSET ?
+              `;
+              const { results: ftsRaw } = await env.DB.prepare(ftsSql)
+                .bind(`channel: ${ftsTokens}`, limit + 1, offset)
+                .all();
+              if (ftsRaw && ftsRaw.length > 0) {
+                const items = ftsRaw.map(normalizeVideoRow);
+                const hasMore = items.length > limit;
+                if (hasMore) items.pop();
+                return jsonResponse({ items, page, limit, hasMore }, 200, 3600, ctx, cacheKey);
+              }
+            } catch (err) {}
+          }
+
+          // Fallback exact channel / channel_id match
+          try {
+            const fallbackSql = `
+              SELECT * FROM videos
+              WHERE channel = ? OR channel_id = ?
+              ORDER BY published DESC
+              LIMIT ? OFFSET ?
+            `;
+            const { results: raw } = await env.DB.prepare(fallbackSql)
+              .bind(channel, channel, limit + 1, offset)
+              .all();
+            if (raw && raw.length > 0) {
+              const items = raw.map(normalizeVideoRow);
+              const hasMore = items.length > limit;
+              if (hasMore) items.pop();
+              return jsonResponse({ items, page, limit, hasMore }, 200, 3600, ctx, cacheKey);
+            }
+          } catch (err) {}
+
+          return jsonResponse({ items: [], page, limit, hasMore: false }, 200, 300, ctx, cacheKey);
+        }
+
+        if (q) {
+          // Tokenize into search terms (e.g. "3blue1brown calculus")
+          const rawTerms = q.split(/\s+/).map((t) => t.trim()).filter(Boolean);
+          // Escape LIKE wildcards with '/' to prevent % / _ injection DoS
+          const terms = rawTerms.map((t) => t.replace(/([%_\/])/g, "/$1")).slice(0, 5);
+
+          if (terms.length === 0) {
+            return jsonResponse({ items: [], page: 1, limit, hasMore: false }, 200, 60, ctx, cacheKey);
+          }
+
+          const mutesSearchParam = url.searchParams.get("mutes");
+          const searchMinDur = parseInt(url.searchParams.get("min_dur"), 10);
+          const searchMaxDur = parseInt(url.searchParams.get("max_dur"), 10);
+
+          let items = null;
+          let hasMore = false;
+
+          // Priority 1: High-Speed SQLite FTS5 Index (~20-50 row reads instead of 185,000)
+          try {
+            const ftsTerms = rawTerms
+              .map((t) => t.replace(/[^\p{L}\p{N}]/gu, ""))
+              .filter(Boolean)
+              .map((t) => `${t}*`);
+
+            if (ftsTerms.length > 0) {
+              const ftsQueryStr = ftsTerms.join(" AND ");
+              const ftsParams = [ftsQueryStr];
+              let ftsWhere = "WHERE videos_fts MATCH ?";
+
+              if (matchedSlugs.length > 0) {
+                ftsWhere += ` AND v.category_slug IN (${matchedSlugs.map(() => "?").join(",")})`;
+                ftsParams.push(...matchedSlugs);
+              }
+              if (mutesSearchParam && !area) {
+                const mutesList = mutesSearchParam.split(",").map((s) => s.trim()).filter(Boolean);
+                const excludedSlugs = [];
+                for (const m of mutesList) {
+                  if (CATEGORY_MAP[m]) excludedSlugs.push(...CATEGORY_MAP[m]);
+                  else excludedSlugs.push(m);
+                }
+                if (excludedSlugs.length > 0) {
+                  ftsWhere += ` AND v.category_slug NOT IN (${excludedSlugs.map(() => "?").join(",")})`;
+                  ftsParams.push(...excludedSlugs);
+                }
+              }
+              if (!isNaN(searchMinDur) && searchMinDur > 0) {
+                ftsWhere += " AND v.duration >= ?";
+                ftsParams.push(searchMinDur);
+              }
+              if (!isNaN(searchMaxDur) && searchMaxDur > 0) {
+                ftsWhere += " AND v.duration <= ?";
+                ftsParams.push(searchMaxDur);
+              }
+
+              const ftsSql = `
+                SELECT v.* FROM videos_fts f
+                JOIN videos v ON f.id = v.id
+                ${ftsWhere}
+                ORDER BY f.rank ASC, v.quality DESC
+                LIMIT ? OFFSET ?
+              `;
+              ftsParams.push(limit + 1, offset);
+
+              const { results: ftsRaw } = await env.DB.prepare(ftsSql).bind(...ftsParams).all();
+              if (ftsRaw && ftsRaw.length > 0) {
+                items = ftsRaw.map(normalizeVideoRow);
+                hasMore = items.length > limit;
+                if (hasMore) items.pop();
+              }
+            }
+          } catch (ftsErr) {
+            // FTS5 table may be populating or not yet ready, fall back to LIKE search
+          }
+
+          // Priority 2: Fallback LIKE search if FTS returned no rows or errored
+          if (items === null) {
+            // Build multi-token AND condition
+            const termClauses = [];
+            const queryParams = [];
+
+            for (const term of terms) {
+              const wildcard = `%${term}%`;
+              termClauses.push("(title LIKE ? ESCAPE '/' OR channel LIKE ? ESCAPE '/')");
+              queryParams.push(wildcard, wildcard);
+            }
+
+            let whereSql = `WHERE ${termClauses.join(" AND ")}`;
+            if (matchedSlugs.length > 0) {
+              whereSql += ` AND category_slug IN (${matchedSlugs.map(() => "?").join(",")})`;
+              queryParams.push(...matchedSlugs);
+            }
+
+            if (mutesSearchParam && !area) {
+              const mutesList = mutesSearchParam.split(",").map((s) => s.trim()).filter(Boolean);
+              const excludedSlugs = [];
+              for (const m of mutesList) {
+                if (CATEGORY_MAP[m]) excludedSlugs.push(...CATEGORY_MAP[m]);
+                else excludedSlugs.push(m);
+              }
+              if (excludedSlugs.length > 0) {
+                whereSql += ` AND category_slug NOT IN (${excludedSlugs.map(() => "?").join(",")})`;
+                queryParams.push(...excludedSlugs);
+              }
+            }
+
+            if (!isNaN(searchMinDur) && searchMinDur > 0) {
+              whereSql += " AND duration >= ?";
+              queryParams.push(searchMinDur);
+            }
+            if (!isNaN(searchMaxDur) && searchMaxDur > 0) {
+              whereSql += " AND duration <= ?";
+              queryParams.push(searchMaxDur);
+            }
+
+            // Relevance scoring:
+            // Title exact prefix (+100) or contains (+60)
+            // Channel exact prefix (+80) or contains (+50)
+            // Global video quality as tiebreaker
+            const cleanFullQ = terms.join(" ");
+            const fullPrefix = `${cleanFullQ}%`;
+            const fullContains = `%${cleanFullQ}%`;
+
+            const sql = `
+              SELECT * FROM videos
+              ${whereSql}
+              ORDER BY (
+                (CASE WHEN title LIKE ? ESCAPE '/' THEN 100
+                      WHEN title LIKE ? ESCAPE '/' THEN 60
+                      ELSE 0 END) +
+                (CASE WHEN channel LIKE ? ESCAPE '/' THEN 80
+                      WHEN channel LIKE ? ESCAPE '/' THEN 50
+                      ELSE 0 END) +
+                quality
+              ) DESC
+              LIMIT ? OFFSET ?
+            `;
+
+            queryParams.push(fullPrefix, fullContains, fullPrefix, fullContains, limit + 1, offset);
+
+            const { results: rawItems } = await env.DB.prepare(sql).bind(...queryParams).all();
+            items = (rawItems || []).map(normalizeVideoRow);
+            hasMore = items.length > limit;
+            if (hasMore) items.pop();
+          }
+
+          return jsonResponse({
+            items: items || [],
+            page,
+            limit,
+            hasMore,
+          }, 200, 86400, ctx, cacheKey);
+        }
+
+        // Home Discovery Feed (Category-diverse round-robin using composite index idx_v_cat_qual)
+        // High efficiency: Reads exactly 36 rows total (18 categories x 2 videos) from index.
+        // Costs only 36 rows read out of Cloudflare D1's 5,000,000 daily free limit (0.0007% per request).
+        if (!area) {
+          const seed = parseInt(url.searchParams.get("seed") || "0", 10) || 0;
+          const seenParam = url.searchParams.get("seen");
+          const seenIds = seenParam ? seenParam.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30) : [];
+
+          const mutesParam = url.searchParams.get("mutes");
+          const mutesList = mutesParam ? mutesParam.split(",").map((s) => s.trim()).filter(Boolean) : [];
+          const excludedSlugs = new Set();
+          for (const m of mutesList) {
+            if (CATEGORY_MAP[m]) CATEGORY_MAP[m].forEach((x) => excludedSlugs.add(x));
+            else excludedSlugs.add(m);
+          }
+
+          const minDur = parseInt(url.searchParams.get("min_dur"), 10);
+          const maxDur = parseInt(url.searchParams.get("max_dur"), 10);
+
+          // Rotate category selection deterministically by seed
+          const eligibleCats = CANONICAL_CATEGORIES.filter((c) => !excludedSlugs.has(c.slug));
+          if (seed > 0 && eligibleCats.length > 0) {
+            const rot = seed % eligibleCats.length;
+            eligibleCats.push(...eligibleCats.splice(0, rot));
+          }
+
+          const homeCats = eligibleCats.slice(0, 18);
+          const perCat = 2;
+          const catOffset = (page - 1) * perCat + (seed % 6);
+
+          const statements = homeCats.map((c) => {
+            let catSql = `SELECT * FROM videos WHERE category_slug = ?`;
+            const catParams = [c.slug];
+            if (seenIds.length > 0) {
+              catSql += ` AND id NOT IN (${seenIds.map(() => "?").join(",")})`;
+              catParams.push(...seenIds);
+            }
+            if (!isNaN(minDur) && minDur > 0) {
+              catSql += ` AND duration >= ?`;
+              catParams.push(minDur);
+            }
+            if (!isNaN(maxDur) && maxDur > 0) {
+              catSql += ` AND duration <= ?`;
+              catParams.push(maxDur);
+            }
+            catSql += ` ORDER BY quality DESC LIMIT ? OFFSET ?`;
+            catParams.push(perCat, catOffset);
+            return env.DB.prepare(catSql).bind(...catParams);
+          });
+
+          const batchResults = await env.DB.batch(statements);
+          const items = [];
+          for (const res of batchResults) {
+            for (const row of res.results || []) {
+              items.push(normalizeVideoRow(row));
+            }
+          }
+
+          const hasMore = items.length >= 18;
+          return jsonResponse({
+            items,
+            page,
+            limit: items.length,
+            hasMore,
+          }, 200, 0);
+        }
+
+        // Category Filtered Feed
+        const fetchLimit = Math.min(100, limit * 2);
+
+        const whereClauses = [];
+        const params = [];
+
+        if (matchedSlugs.length > 0) {
+          whereClauses.push(`category_slug IN (${matchedSlugs.map(() => "?").join(",")})`);
+          params.push(...matchedSlugs);
+        }
+
+        const seenParam = url.searchParams.get("seen");
+        if (seenParam) {
+          const seenIds = seenParam.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+          if (seenIds.length > 0) {
+            whereClauses.push(`id NOT IN (${seenIds.map(() => "?").join(",")})`);
+            params.push(...seenIds);
+          }
+        }
+
+        const minDur = parseInt(url.searchParams.get("min_dur"), 10);
+        const maxDur = parseInt(url.searchParams.get("max_dur"), 10);
+        if (!isNaN(minDur) && minDur > 0) {
+          whereClauses.push("duration >= ?");
+          params.push(minDur);
+        }
+        if (!isNaN(maxDur) && maxDur > 0) {
+          whereClauses.push("duration <= ?");
+          params.push(maxDur);
+        }
+
+        const whereSql = whereClauses.length ? `WHERE ${whereClauses.join(" AND ")}` : "";
+        params.push(fetchLimit, offset);
+
+        const sql = `
+          SELECT * FROM videos
+          ${whereSql}
+          ORDER BY quality DESC
+          LIMIT ? OFFSET ?
+        `;
+
+        const { results: rawItems } = await env.DB.prepare(sql).bind(...params).all();
+        const maxPerChannel = 6;
+        const chCounts = new Map();
+        const items = [];
+        let hasMore = false;
+
+        for (const row of rawItems || []) {
+          const ch = row.channel_id || row.channel;
+          const count = chCounts.get(ch) || 0;
+          if (count < maxPerChannel) {
+            chCounts.set(ch, count + 1);
+            if (items.length < limit) {
+              items.push(normalizeVideoRow(row));
+            } else {
+              hasMore = true;
+              break;
+            }
+          }
+        }
+
+        return jsonResponse({
+          items,
+          page,
+          limit,
+          hasMore,
+        }, 200, 0);
+      } catch (err) {
+        return jsonResponse({ error: err.message, fallback: true, items: [] }, 200);
+      }
+    }
+
+    // Static Asset Delivery bypass: images, styles, scripts, fonts, icons
+    // Gracefully normalize any accidental /v/ prefix from static asset requests
+    let cleanPathname = pathname;
+    if (cleanPathname.startsWith("/v/")) {
+      const sub = cleanPathname.slice(3);
+      if (sub.includes(".") || sub.startsWith("assets/") || sub.startsWith("js/") || sub.startsWith("data/")) {
+        cleanPathname = "/" + sub;
+      }
+    }
+
+    // Favicon delivery: domain-aware ICO binary
+    if (cleanPathname === "/favicon.ico") {
+      const isFmhyHost = url.hostname.includes("fmhy");
+      const targetIco = isFmhyHost ? "/favicon-fmhy.ico" : "/favicon-suntube.ico";
+      const icoRes = await env.ASSETS.fetch(new Request(new URL(targetIco, request.url), request));
+      return new Response(icoRes.body, {
+        status: icoRes.status,
+        headers: {
+          "content-type": "image/x-icon",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+
+    const isStatic = cleanPathname.startsWith("/assets/") ||
+                     cleanPathname.endsWith(".js") ||
+                     cleanPathname.endsWith(".css") ||
+                     cleanPathname.endsWith(".png") ||
+                     cleanPathname.endsWith(".jpg") ||
+                     cleanPathname.endsWith(".jpeg") ||
+                     cleanPathname.endsWith(".ico") ||
+                     cleanPathname.endsWith(".svg") ||
+                     cleanPathname.endsWith(".woff2") ||
+                     cleanPathname.endsWith(".json");
+    if (isStatic) {
+      if (cleanPathname !== pathname) {
+        const cleanUrl = new URL(cleanPathname, request.url);
+        return env.ASSETS.fetch(new Request(cleanUrl, request));
+      }
+      return env.ASSETS.fetch(request);
+    }
+
+    // HTML Page Serving & Rich Social Share Metadata (Discord / Twitter / iMessage / Telegram)
+    const isFmhy = url.hostname.includes("fmhy");
+    const brandName = isFmhy ? "fmhytube" : "suntube";
+
+    let videoId = "";
+    if (pathname.startsWith("/v/")) {
+      videoId = pathname.slice(3).split("/")[0].split("?")[0].trim();
+    } else if (pathname === "/watch" && url.searchParams.has("v")) {
+      videoId = (url.searchParams.get("v") || "").trim();
+    }
+
+    let pageTitle = isFmhy ? "fmhytube — Curated Video Directory" : "suntube — Curated Video Directory";
+    let metaDesc = isFmhy
+      ? "An ad-free, distraction-free directory of long-form video essays, documentaries, and deep dives across curated creators."
+      : "A distraction-free directory of long-form video essays, documentaries, and deep dives across curated creators.";
+    let metaImg = isFmhy ? `${url.origin}/assets/icons/logo-fmhy.png` : `${url.origin}/assets/icons/logo-sun.png`;
+    let ogType = "website";
+    let twitterCard = "summary";
+    let canonicalUrl = `${url.origin}${pathname}`;
+
+    if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      try {
+        const vRow = await env.DB.prepare("SELECT title, channel, description, thumb FROM videos WHERE id = ?").bind(videoId).first();
+        if (vRow) {
+          pageTitle = `${vRow.title} — ${brandName}`;
+          const cleanDesc = (vRow.description || "").replace(/[\r\n\t]+/g, " ").trim();
+          metaDesc = `${vRow.channel} • ${cleanDesc.length > 200 ? cleanDesc.slice(0, 197) + "..." : cleanDesc || `Watch on ${brandName}.`}`;
+          metaImg = vRow.thumb || metaImg;
+          ogType = "video.other";
+          twitterCard = "summary_large_image";
+          canonicalUrl = `${url.origin}/v/${videoId}`;
+        }
+      } catch {}
+    }
+
+    // Fetch the base index.html from ASSETS
+    const indexReq = new Request(new URL("/", request.url), request);
+    const indexRes = await env.ASSETS.fetch(indexReq);
+
+    const rewriter = new HTMLRewriter()
+      .on("title", {
+        element(e) {
+          e.setInnerContent(pageTitle);
+        },
+      })
+      .on("meta[name='description']", {
+        element(e) {
+          e.setAttribute("content", metaDesc);
+        },
+      })
+      .on("html", {
+        element(e) {
+          e.setAttribute("class", isFmhy ? "brand-fmhy" : "brand-suntube");
+        },
+      })
+      .on("head", {
+        element(e) {
+          e.append(
+            `\n    <!-- Dynamic Social Share Metadata (${escapeHtml(brandName)}) -->\n` +
+            `    <meta property="og:site_name" content="${escapeHtml(brandName)}" />\n` +
+            `    <meta property="og:title" content="${escapeHtml(pageTitle)}" />\n` +
+            `    <meta property="og:description" content="${escapeHtml(metaDesc)}" />\n` +
+            `    <meta property="og:image" content="${escapeHtml(metaImg)}" />\n` +
+            `    <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />\n` +
+            `    <meta property="og:type" content="${escapeHtml(ogType)}" />\n` +
+            `    <meta name="twitter:card" content="${escapeHtml(twitterCard)}" />\n` +
+            `    <meta name="twitter:title" content="${escapeHtml(pageTitle)}" />\n` +
+            `    <meta name="twitter:description" content="${escapeHtml(metaDesc)}" />\n` +
+            `    <meta name="twitter:image" content="${escapeHtml(metaImg)}" />\n`,
+            { html: true }
+          );
+        },
+      });
+
+    const transformedRes = rewriter.transform(indexRes);
+    const resp = new Response(transformedRes.body, transformedRes);
+    resp.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (videoId) {
+      resp.headers.set("cache-control", "public, max-age=3600, s-maxage=86400");
+    }
+    return resp;
+  },
+};
