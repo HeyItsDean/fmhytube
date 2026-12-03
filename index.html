@@ -214,7 +214,7 @@
             <span class="sidebar-label">Watch Party</span>
             <span class="sidebar-badge party-sidebar-dot" id="sidebar-party-dot" hidden>LIVE</span>
           </a>
-          <a href="javascript:void(0)" class="sidebar-item" id="nav-algorithm" data-nav="algorithm" title="Inspect &amp; Tune Your Personal Algorithm">
+          <a href="javascript:void(0)" class="sidebar-item" id="nav-algorithm" data-nav="algorithm" title="Settings: features and your personal algorithm">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" y1="21" x2="4" y2="14"></line>
               <line x1="4" y1="10" x2="4" y2="3"></line>
@@ -226,7 +226,7 @@
               <line x1="9" y1="8" x2="15" y2="8"></line>
               <line x1="17" y1="16" x2="23" y2="16"></line>
             </svg>
-            <span class="sidebar-label">My Algorithm</span>
+            <span class="sidebar-label">Settings</span>
           </a>
           <a href="javascript:void(0)" class="sidebar-item" id="nav-suggest" data-nav="suggest">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
@@ -760,22 +760,42 @@
 
     <!-- Personal Algorithm Tuning & Visualization Modal -->
     <div class="modal" id="algorithm-modal" hidden>
-      <div class="modal-card modal-card--algorithm" role="dialog" aria-modal="true" aria-label="My Algorithm">
+      <div class="modal-card modal-card--algorithm settings-on-features" role="dialog" aria-modal="true" aria-label="Settings">
         <button class="modal-close" id="btn-close-algorithm" data-action="close-algorithm" aria-label="Close">×</button>
         <div class="algo-modal-header">
           <div class="algo-badge">100% Client-Side • Zero Telemetry</div>
-          <h2>My Algorithm</h2>
+          <h2>Settings</h2>
           <p class="algo-subtitle">Transparent mathematical weights calculated directly inside your browser. Inspect your current taste profile and tune how your feed explores.</p>
         </div>
 
         <div class="algo-tabs">
-          <button type="button" class="algo-tab-btn active" data-tab="visualize">Taste Breakdown</button>
+          <button type="button" class="algo-tab-btn active" data-tab="features">Features</button>
+          <button type="button" class="algo-tab-btn" data-tab="visualize">Taste Breakdown</button>
           <button type="button" class="algo-tab-btn" data-tab="tune">Tuning Sliders</button>
           <button type="button" class="algo-tab-btn" data-tab="categories">Category Boosts</button>
         </div>
 
+        <!-- Tab 0: Feature switches -->
+        <div class="algo-tab-pane" id="pane-algo-features">
+          <p class="algo-slider-desc">Choose which community services fmhytube may contact. Each request includes the YouTube video ID and, like any web request, your IP address. Your choices are saved only in this browser.</p>
+          <label class="settings-row" for="setting-sponsorblock">
+            <span class="settings-row-text">
+              <span class="settings-row-title">Skip sponsors (SponsorBlock)</span>
+              <span class="settings-row-desc">Skips sponsor, self-promo, interaction, intro and outro segments while you watch. Contacts sponsor.ajay.app.</span>
+            </span>
+            <input type="checkbox" class="settings-switch" id="setting-sponsorblock" role="switch" />
+          </label>
+          <label class="settings-row" for="setting-dearrow">
+            <span class="settings-row-text">
+              <span class="settings-row-title">Clean titles &amp; thumbnails (DeArrow)</span>
+              <span class="settings-row-desc">Swaps clickbait titles and thumbnails for community-made ones. Contacts sponsor.ajay.app and dearrow-thumb.ajay.app.</span>
+            </span>
+            <input type="checkbox" class="settings-switch" id="setting-dearrow" role="switch" />
+          </label>
+        </div>
+
         <!-- Tab 1: Visualize Taste Vector -->
-        <div class="algo-tab-pane" id="pane-algo-visualize">
+        <div class="algo-tab-pane" id="pane-algo-visualize" hidden>
           <div class="algo-summary-stats" id="algo-summary-stats"></div>
           <div class="algo-section-title">Topic Affinities</div>
           <div class="algo-affinity-list" id="algo-affinity-list"></div>
@@ -849,7 +869,7 @@
         <dl class="keys">
           <dt><kbd>/</kbd></dt><dd>Focus search bar</dd>
           <dt><kbd>?</kbd></dt><dd>Open shortcuts modal</dd>
-          <dt><kbd>a</kbd></dt><dd>View &amp; tune My Algorithm</dd>
+          <dt><kbd>a</kbd></dt><dd>Open Settings (My Algorithm tabs)</dd>
           <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous video card</dd>
           <dt><kbd>Enter</kbd></dt><dd>Play selected video</dd>
           <dt><kbd>l</kbd></dt><dd>Like video</dd>

@@ -103,6 +103,8 @@
   // State management (localStorage)
   const KEY = "suntube.state.v1";
   const OLD_KEY = "healtube.state.v2";
+  // Feature switches shown in Settings > Features.
+  const DEFAULT_SETTINGS = { sponsorBlock: true, deArrow: false };
   const blankState = () => ({
     likes: [],
     later: [],
@@ -127,6 +129,7 @@
       boosts: {},
       mutes: {},
     },
+    settings: { ...DEFAULT_SETTINGS },
   });
 
   function loadState() {
@@ -152,6 +155,11 @@
         boosts: {},
         mutes: {},
       }, st.algorithm || {});
+      const savedSettings = st.settings && typeof st.settings === "object" ? st.settings : {};
+      st.settings = { ...DEFAULT_SETTINGS };
+      for (const k of Object.keys(DEFAULT_SETTINGS)) {
+        if (typeof savedSettings[k] === "boolean") st.settings[k] = savedSettings[k];
+      }
       return st;
     } catch {
       return blankState();
@@ -944,8 +952,18 @@
     }
   } catch (_) {}
 
+  // DeArrow is opt-in (Settings > Features); when off, no DeArrow request is made.
+  function thumbSrc(id, fallback) {
+    return state.settings.deArrow
+      ? `https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=${id}`
+      : fallback;
+  }
+  function cachedDeArrowTitle(id) {
+    return state.settings.deArrow ? dearrowTitleCache.get(id) : null;
+  }
+
   function hydrateDeArrowTitles(container = document) {
-    if (!container) return;
+    if (!container || !state.settings.deArrow) return;
     const cards = container.querySelectorAll(".video-card[data-id], .related-card[data-id]");
     const toFetch = [];
     cards.forEach((card) => {
@@ -1066,7 +1084,7 @@
         <div class="card-thumb-wrap" data-action="watch" data-id="${esc(v.id)}">
           <img
             class="card-thumb"
-            src="https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=${esc(v.id)}"
+            src="${esc(thumbSrc(v.id, v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`))}"
             alt="${esc(v.title)}"
             loading="lazy"
             decoding="async"
@@ -1103,8 +1121,8 @@
             ${avatarHtml}
           </div>
           <div class="card-meta">
-            <h3 class="card-title" data-action="watch" data-id="${esc(v.id)}" data-orig-title="${esc(v.title)}" title="${dearrowTitleCache.get(v.id) ? `DeArrow: "${esc(dearrowTitleCache.get(v.id))}" (Original: "${esc(v.title)}")` : esc(v.title)}">
-              ${esc(dearrowTitleCache.get(v.id) || v.title)}
+            <h3 class="card-title" data-action="watch" data-id="${esc(v.id)}" data-orig-title="${esc(v.title)}" title="${cachedDeArrowTitle(v.id) ? `DeArrow: "${esc(cachedDeArrowTitle(v.id))}" (Original: "${esc(v.title)}")` : esc(v.title)}">
+              ${esc(cachedDeArrowTitle(v.id) || v.title)}
             </h3>
             <div class="card-channel-name" data-action="channel" data-channel="${esc(v.channel)}" title="${esc(v.channel)}">
               <span>${esc(v.channel)}</span>${yearStr ? `<span class="card-meta-sep">·</span><span class="card-upload-year">${esc(yearStr)}</span>` : ""}
@@ -1915,10 +1933,10 @@
   async function loadSponsorBlock(videoId) {
     activeSponsorSegments = [];
     lastSkippedSegmentId = null;
-    if (!videoId) return;
+    if (!videoId || !state.settings.sponsorBlock) return;
     try {
       const res = await fetch(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(videoId)}&categories=["sponsor","selfpromo","interaction","intro","outro"]`);
-      if (res.ok) {
+      if (res.ok && state.settings.sponsorBlock) {
         const segments = await res.json();
         if (Array.isArray(segments)) {
           activeSponsorSegments = segments.filter(s => Array.isArray(s.segment) && s.segment.length === 2);
@@ -3842,11 +3860,11 @@ ${content}
           return `
           <div class="related-card" data-action="watch" data-id="${esc(r.id)}">
             <div class="related-thumb-wrap">
-              <img class="related-thumb" src="https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=${esc(r.id)}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${esc(thumbUrl)}';}else{this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(r.id)}/hqdefault.jpg';}" />
+              <img class="related-thumb" src="${esc(thumbSrc(r.id, thumbUrl))}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${esc(thumbUrl)}';}else{this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(r.id)}/hqdefault.jpg';}" />
               ${dur ? `<span class="related-duration">${esc(dur)}</span>` : ""}
             </div>
             <div class="related-meta">
-              <h4 class="related-title" data-orig-title="${esc(r.title)}" title="${dearrowTitleCache.get(r.id) ? `DeArrow: "${esc(dearrowTitleCache.get(r.id))}" (Original: "${esc(r.title)}")` : esc(r.title)}">${esc(dearrowTitleCache.get(r.id) || r.title)}</h4>
+              <h4 class="related-title" data-orig-title="${esc(r.title)}" title="${cachedDeArrowTitle(r.id) ? `DeArrow: "${esc(cachedDeArrowTitle(r.id))}" (Original: "${esc(r.title)}")` : esc(r.title)}">${esc(cachedDeArrowTitle(r.id) || r.title)}</h4>
               <div class="related-channel">${esc(r.channel)}</div>
               <div class="related-stats">${formatViews(r.views || 0)} • ${formatRelativeTime(r.published)}</div>
             </div>
@@ -4063,7 +4081,7 @@ ${content}
 
     // SponsorBlock & DeArrow Integration
     loadSponsorBlock(v.id);
-    fetch(`https://sponsor.ajay.app/api/branding?videoID=${encodeURIComponent(v.id)}`)
+    if (state.settings.deArrow) fetch(`https://sponsor.ajay.app/api/branding?videoID=${encodeURIComponent(v.id)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((branding) => {
         if (!branding || !Array.isArray(branding.titles) || branding.titles.length === 0) return;
@@ -4555,13 +4573,17 @@ ${content}
   const btnAlgoTop = document.getElementById("btn-algorithm-top");
   const navAlgo = document.getElementById("nav-algorithm");
 
-  function openAlgorithmModal() {
+  // The My Algorithm modal doubles as the Settings modal: "features" is the
+  // switches tab, "visualize" / "tune" / "categories" are the algorithm tabs.
+  function openAlgorithmModal(tab = "features") {
     if (window.innerWidth <= 768) {
       document.body.classList.remove("sidebar-open");
     }
     if (!algoModal) return;
     algoModal.hidden = false;
     algoModal.style.display = "flex";
+    syncSettingsSwitches();
+    showSettingsTab(tab);
     renderAlgorithmModalContent();
   }
 
@@ -4569,7 +4591,7 @@ ${content}
     if (!algoModal) return;
     algoModal.hidden = true;
     algoModal.style.display = "none";
-    if (window.location.hash === "#/algorithm") {
+    if (window.location.hash === "#/algorithm" || window.location.hash === "#/settings") {
       window.location.hash = "#/";
     }
   }
@@ -4754,8 +4776,8 @@ ${content}
     }
   }
 
-  if (btnAlgoTop) btnAlgoTop.addEventListener("click", openAlgorithmModal);
-  if (navAlgo) navAlgo.addEventListener("click", openAlgorithmModal);
+  if (btnAlgoTop) btnAlgoTop.addEventListener("click", () => openAlgorithmModal("features"));
+  if (navAlgo) navAlgo.addEventListener("click", () => openAlgorithmModal("features"));
 
   const btnAlgoApply = document.getElementById("btn-algo-apply");
   if (btnAlgoApply) {
@@ -4833,16 +4855,75 @@ ${content}
   }
 
   const algoTabBtns = document.querySelectorAll(".algo-tab-btn");
+  function showSettingsTab(tab) {
+    algoTabBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tab));
+    document.querySelectorAll(".algo-tab-pane").forEach((p) => {
+      p.hidden = p.id !== `pane-algo-${tab}`;
+    });
+    const card = algoModal && algoModal.querySelector(".modal-card--algorithm");
+    if (card) card.classList.toggle("settings-on-features", tab === "features");
+  }
   algoTabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tab = btn.getAttribute("data-tab");
-      algoTabBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      const paneVis = document.getElementById("pane-algo-visualize");
-      const paneTune = document.getElementById("pane-algo-tune");
-      const paneCats = document.getElementById("pane-algo-categories");
-      if (paneVis) paneVis.hidden = tab !== "visualize";
-      if (paneTune) paneTune.hidden = tab !== "tune";
-      if (paneCats) paneCats.hidden = tab !== "categories";
+    btn.addEventListener("click", () => showSettingsTab(btn.getAttribute("data-tab")));
+  });
+
+  // Settings > Features switches
+  const settingSwitches = [
+    { id: "setting-sponsorblock", key: "sponsorBlock", label: "SponsorBlock" },
+    { id: "setting-dearrow", key: "deArrow", label: "DeArrow" },
+  ];
+  function syncSettingsSwitches() {
+    settingSwitches.forEach(({ id, key }) => {
+      const el = document.getElementById(id);
+      if (el) el.checked = Boolean(state.settings[key]);
+    });
+  }
+  function refreshDeArrowOnScreen() {
+    const on = state.settings.deArrow;
+    document.querySelectorAll(".video-card[data-id], .related-card[data-id]").forEach((card) => {
+      const id = card.getAttribute("data-id");
+      const img = card.querySelector(".card-thumb, .related-thumb");
+      if (img && id) {
+        const known = loadedVideosMap.get(id);
+        delete img.dataset.fb;
+        img.src = thumbSrc(id, (known && known.thumb) || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
+      }
+      const titleEl = card.querySelector(".card-title, .related-title");
+      const orig = titleEl && titleEl.getAttribute("data-orig-title");
+      if (!on && orig) {
+        titleEl.textContent = orig;
+        titleEl.setAttribute("title", orig);
+      }
+    });
+    if (on) {
+      hydrateDeArrowTitles(document);
+    } else if (currentWatchVideo && currentWatchVideo.title) {
+      const watchTitle = document.getElementById("watch-title");
+      const miniTitle = document.getElementById("miniplayer-title");
+      if (watchTitle) watchTitle.textContent = currentWatchVideo.title;
+      if (miniTitle) miniTitle.textContent = currentWatchVideo.title;
+      if (crumbTitle) crumbTitle.textContent = currentWatchVideo.title;
+    }
+  }
+  function applySettingChange(key) {
+    if (key === "sponsorBlock") {
+      if (!state.settings.sponsorBlock) {
+        activeSponsorSegments = [];
+      } else if (currentWatchVideo && currentWatchVideo.id) {
+        loadSponsorBlock(currentWatchVideo.id);
+      }
+    } else if (key === "deArrow") {
+      refreshDeArrowOnScreen();
+    }
+  }
+  settingSwitches.forEach(({ id, key, label }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", () => {
+      state.settings[key] = el.checked;
+      saveState();
+      applySettingChange(key);
+      showToast(`${label} ${el.checked ? "on" : "off"}`);
     });
   });
 
@@ -5286,7 +5367,7 @@ ${content}
       if (algoModal && !algoModal.hidden && algoModal.style.display !== "none") {
         closeAlgorithmModal();
       } else {
-        openAlgorithmModal();
+        openAlgorithmModal("visualize");
       }
     } else if (key === "t" || key === "T") {
       if (watchView && !watchView.hidden) {
@@ -5604,7 +5685,9 @@ ${content}
     const dismissed = new Set(state.dismissed || []);
 
     if (hash === "#/algorithm") {
-      openAlgorithmModal();
+      openAlgorithmModal("visualize");
+    } else if (hash === "#/settings") {
+      openAlgorithmModal("features");
     }
 
     // Sync active sidebar links
