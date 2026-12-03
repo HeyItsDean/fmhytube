@@ -277,14 +277,20 @@
     return num.toLocaleString() + " views";
   }
 
-  // Compact like/dislike counts: 18K, 1.2M
+  // Compact like/dislike counts: 999 -> "999", 1049 -> "1K", 999999 -> "1M", 1.2M
   function formatCount(n) {
     const num = Number(n);
     if (!Number.isFinite(num) || num < 0) return "";
-    if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "B";
-    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
-    if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
-    return String(Math.round(num));
+    if (num < 999.5) return String(Math.round(num));
+    const suffixes = ["K", "M", "B", "T"];
+    let scaled = num / 1_000;
+    let i = 0;
+    // Round first, then promote: 999,999 becomes 1M, not 1000K
+    while (Math.round(scaled * 10) / 10 >= 1000 && i < suffixes.length - 1) {
+      scaled /= 1_000;
+      i++;
+    }
+    return (Math.round(scaled * 10) / 10).toFixed(1).replace(/\.0$/, "") + suffixes[i];
   }
 
   function formatRelativeTime(dateStr) {
@@ -979,26 +985,37 @@
     if (box) box.hidden = !show;
   }
 
+  // Session cache: toggling the switch or re-opening a video does not refetch.
+  const rydCache = new Map();
+  const isCount = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+
   async function loadReturnDislike(v) {
     setReturnDislikeVisible(false);
     if (!state.settings.returnDislike || !v || !v.id) return;
-    try {
-      const res = await fetch(`https://returnyoutubedislikeapi.com/votes?videoId=${encodeURIComponent(v.id)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!state.settings.returnDislike || !currentWatchVideo || currentWatchVideo.id !== v.id) return;
-      const likes = Number(data && data.likes);
-      const dislikes = Number(data && data.dislikes);
-      if (!Number.isFinite(likes) || !Number.isFinite(dislikes) || likes + dislikes <= 0) return;
-      const box = document.getElementById("watch-ryd");
-      const likesEl = document.getElementById("watch-ryd-likes");
-      const dislikesEl = document.getElementById("watch-ryd-dislikes");
-      if (!box || !likesEl || !dislikesEl) return;
-      likesEl.textContent = formatCount(likes);
-      dislikesEl.textContent = formatCount(dislikes);
-      box.setAttribute("aria-label", `Estimated ${likes.toLocaleString()} likes and ${dislikes.toLocaleString()} dislikes`);
-      setReturnDislikeVisible(true);
-    } catch (_) {}
+    let counts = rydCache.get(v.id);
+    if (!counts) {
+      try {
+        const res = await fetch(`https://returnyoutubedislikeapi.com/votes?videoId=${encodeURIComponent(v.id)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const likes = data ? data.likes : undefined;
+        const dislikes = data ? data.dislikes : undefined;
+        if (!isCount(likes) || !isCount(dislikes) || likes + dislikes <= 0) return;
+        counts = { likes: Math.round(likes), dislikes: Math.round(dislikes) };
+        rydCache.set(v.id, counts);
+      } catch (_) {
+        return;
+      }
+    }
+    if (!state.settings.returnDislike || !currentWatchVideo || currentWatchVideo.id !== v.id) return;
+    const box = document.getElementById("watch-ryd");
+    const likesEl = document.getElementById("watch-ryd-likes");
+    const dislikesEl = document.getElementById("watch-ryd-dislikes");
+    if (!box || !likesEl || !dislikesEl) return;
+    likesEl.textContent = formatCount(counts.likes);
+    dislikesEl.textContent = formatCount(counts.dislikes);
+    box.setAttribute("aria-label", `${counts.likes.toLocaleString()} estimated likes and ${counts.dislikes.toLocaleString()} estimated dislikes`);
+    setReturnDislikeVisible(true);
   }
 
   // DeArrow title for the video on the watch page (no-op when DeArrow is off).
