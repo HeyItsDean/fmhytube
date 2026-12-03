@@ -425,6 +425,16 @@
                       </svg>
                       <span id="watch-like-label">Like</span>
                     </button>
+                    <div class="ryd-counts" id="watch-ryd" role="group" title="Estimated by Return YouTube Dislike" hidden>
+                      <span class="ryd-stat">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"></path></svg>
+                        <span id="watch-ryd-likes"></span>
+                      </span>
+                      <span class="ryd-stat">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"></path></svg>
+                        <span id="watch-ryd-dislikes"></span>
+                      </span>
+                    </div>
                     <button class="btn-pill" id="watch-btn-later" data-action="later">
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                         <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"></path>
@@ -791,6 +801,13 @@
               <span class="settings-row-desc" id="setting-dearrow-desc">Swaps clickbait titles and thumbnails for community-made ones. Sends the IDs of the videos shown on screen, not only the ones you play, to sponsor.ajay.app and dearrow-thumb.ajay.app. Titles already fetched stay cached in this browser.</span>
             </span>
             <input type="checkbox" class="settings-switch" id="setting-dearrow" role="switch" aria-labelledby="setting-dearrow-title" aria-describedby="setting-dearrow-desc" />
+          </label>
+          <label class="settings-row" for="setting-returndislike">
+            <span class="settings-row-text">
+              <span class="settings-row-title" id="setting-returndislike-title">Show dislike counts (Return YouTube Dislike)</span>
+              <span class="settings-row-desc" id="setting-returndislike-desc">Shows estimated likes and dislikes next to the Like button on the watch page, from the community-run Return YouTube Dislike service. Sends the ID of the video you play to returnyoutubedislikeapi.com. The numbers are estimates, not YouTube's own.</span>
+            </span>
+            <input type="checkbox" class="settings-switch" id="setting-returndislike" role="switch" aria-labelledby="setting-returndislike-title" aria-describedby="setting-returndislike-desc" />
           </label>
         </div>
 

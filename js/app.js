@@ -104,7 +104,7 @@
   const KEY = "suntube.state.v1";
   const OLD_KEY = "healtube.state.v2";
   // Feature switches shown in Settings > Features.
-  const DEFAULT_SETTINGS = { sponsorBlock: true, deArrow: false };
+  const DEFAULT_SETTINGS = { sponsorBlock: true, deArrow: false, returnDislike: true };
   const blankState = () => ({
     likes: [],
     later: [],
@@ -275,6 +275,16 @@
     if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M views";
     if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, "") + "K views";
     return num.toLocaleString() + " views";
+  }
+
+  // Compact like/dislike counts: 18K, 1.2M
+  function formatCount(n) {
+    const num = Number(n);
+    if (!Number.isFinite(num) || num < 0) return "";
+    if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "B";
+    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+    if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(Math.round(num));
   }
 
   function formatRelativeTime(dateStr) {
@@ -960,6 +970,35 @@
   }
   function cachedDeArrowTitle(id) {
     return state.settings.deArrow ? dearrowTitleCache.get(id) : null;
+  }
+
+  // Return YouTube Dislike: community estimate of the dislike count YouTube hides.
+  // Opt-out in Settings > Features; when off, no request is made.
+  function setReturnDislikeVisible(show) {
+    const box = document.getElementById("watch-ryd");
+    if (box) box.hidden = !show;
+  }
+
+  async function loadReturnDislike(v) {
+    setReturnDislikeVisible(false);
+    if (!state.settings.returnDislike || !v || !v.id) return;
+    try {
+      const res = await fetch(`https://returnyoutubedislikeapi.com/votes?videoId=${encodeURIComponent(v.id)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!state.settings.returnDislike || !currentWatchVideo || currentWatchVideo.id !== v.id) return;
+      const likes = Number(data && data.likes);
+      const dislikes = Number(data && data.dislikes);
+      if (!Number.isFinite(likes) || !Number.isFinite(dislikes) || likes + dislikes <= 0) return;
+      const box = document.getElementById("watch-ryd");
+      const likesEl = document.getElementById("watch-ryd-likes");
+      const dislikesEl = document.getElementById("watch-ryd-dislikes");
+      if (!box || !likesEl || !dislikesEl) return;
+      likesEl.textContent = formatCount(likes);
+      dislikesEl.textContent = formatCount(dislikes);
+      box.setAttribute("aria-label", `Estimated ${likes.toLocaleString()} likes and ${dislikes.toLocaleString()} dislikes`);
+      setReturnDislikeVisible(true);
+    } catch (_) {}
   }
 
   // DeArrow title for the video on the watch page (no-op when DeArrow is off).
@@ -4106,6 +4145,7 @@ ${content}
     // SponsorBlock & DeArrow Integration
     loadSponsorBlock(v.id);
     loadDeArrowWatchTitle(v);
+    loadReturnDislike(v);
 
     // Load Scratchpad & Recommendations
     loadScratchpadForVideo(v);
@@ -4883,6 +4923,7 @@ ${content}
   const settingSwitches = [
     { id: "setting-sponsorblock", key: "sponsorBlock", label: "SponsorBlock" },
     { id: "setting-dearrow", key: "deArrow", label: "DeArrow" },
+    { id: "setting-returndislike", key: "returnDislike", label: "Return YouTube Dislike" },
   ];
   function syncSettingsSwitches() {
     settingSwitches.forEach(({ id, key }) => {
@@ -4928,6 +4969,8 @@ ${content}
       }
     } else if (key === "deArrow") {
       refreshDeArrowOnScreen();
+    } else if (key === "returnDislike") {
+      loadReturnDislike(state.settings.returnDislike ? currentWatchVideo : null);
     }
   }
   settingSwitches.forEach(({ id, key, label }) => {
