@@ -962,6 +962,29 @@
     return state.settings.deArrow ? dearrowTitleCache.get(id) : null;
   }
 
+  // DeArrow title for the video on the watch page (no-op when DeArrow is off).
+  function loadDeArrowWatchTitle(v) {
+    if (!state.settings.deArrow || !v || !v.id) return;
+    fetch(`https://sponsor.ajay.app/api/branding?videoID=${encodeURIComponent(v.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((branding) => {
+        if (!state.settings.deArrow || !currentWatchVideo || currentWatchVideo.id !== v.id) return;
+        if (!branding || !Array.isArray(branding.titles) || branding.titles.length === 0) return;
+        const topTitle = branding.titles.find((t) => t.votes >= 0 && !t.original) || branding.titles[0];
+        if (topTitle && topTitle.title && topTitle.title !== v.title) {
+          const titleEl = document.getElementById("watch-title");
+          const miniTitle = document.getElementById("miniplayer-title");
+          if (titleEl) {
+            titleEl.textContent = topTitle.title;
+            titleEl.setAttribute("title", `DeArrow: "${topTitle.title}" (Original: "${v.title}")`);
+          }
+          if (miniTitle) miniTitle.textContent = topTitle.title;
+          if (crumbTitle) crumbTitle.textContent = topTitle.title;
+        }
+      })
+      .catch(() => {});
+  }
+
   function hydrateDeArrowTitles(container = document) {
     if (!container || !state.settings.deArrow) return;
     const cards = container.querySelectorAll(".video-card[data-id], .related-card[data-id]");
@@ -989,13 +1012,14 @@
     function processBatch() {
       const batch = toFetch.slice(idx, idx + 6);
       idx += 6;
-      if (!batch.length) return;
+      if (!batch.length || !state.settings.deArrow) return;
 
       Promise.all(
         batch.map(({ id, card }) => {
           return fetch(`https://sponsor.ajay.app/api/branding?videoID=${encodeURIComponent(id)}`)
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
+              if (!state.settings.deArrow) return;
               if (!data || !Array.isArray(data.titles) || !data.titles.length) {
                 dearrowTitleCache.set(id, null);
                 return;
@@ -4081,19 +4105,7 @@ ${content}
 
     // SponsorBlock & DeArrow Integration
     loadSponsorBlock(v.id);
-    if (state.settings.deArrow) fetch(`https://sponsor.ajay.app/api/branding?videoID=${encodeURIComponent(v.id)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((branding) => {
-        if (!branding || !Array.isArray(branding.titles) || branding.titles.length === 0) return;
-        const topTitle = branding.titles.find((t) => t.votes >= 0 && !t.original) || branding.titles[0];
-        if (topTitle && topTitle.title && topTitle.title !== v.title) {
-          titleEl.textContent = topTitle.title;
-          titleEl.setAttribute("title", `DeArrow: "${topTitle.title}" (Original: "${v.title}")`);
-          if (miniTitle) miniTitle.textContent = topTitle.title;
-          if (crumbTitle) crumbTitle.textContent = topTitle.title;
-        }
-      })
-      .catch(() => {});
+    loadDeArrowWatchTitle(v);
 
     // Load Scratchpad & Recommendations
     loadScratchpadForVideo(v);
@@ -4896,7 +4908,9 @@ ${content}
       }
     });
     if (on) {
-      hydrateDeArrowTitles(document);
+      loadDeArrowWatchTitle(currentWatchVideo);
+      const fullWatch = watchView && !watchView.hidden && !watchView.classList.contains("miniplayer-mode");
+      hydrateDeArrowTitles(fullWatch ? document.getElementById("watch-related-list") : appEl);
     } else if (currentWatchVideo && currentWatchVideo.title) {
       const watchTitle = document.getElementById("watch-title");
       const miniTitle = document.getElementById("miniplayer-title");
@@ -5021,6 +5035,14 @@ ${content}
   if (algoModal) {
     algoModal.addEventListener("click", (e) => {
       if (e.target === algoModal) closeAlgorithmModal();
+    });
+    // The global shortcut handler ignores keys typed in inputs, so catch Escape here
+    // (the Features switches and the sliders are inputs).
+    algoModal.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeAlgorithmModal();
+      }
     });
   }
 
@@ -5351,6 +5373,11 @@ ${content}
         openHelp();
       }
     } else if (key === "Escape") {
+      if (algoModal && !algoModal.hidden && algoModal.style.display !== "none") {
+        // Settings is open: close only it, not the video behind it.
+        closeAlgorithmModal();
+        return;
+      }
       if (watchView && !watchView.hidden) {
         if (watchView.classList.contains("miniplayer-mode")) {
           closeWatch(true);

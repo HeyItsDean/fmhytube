@@ -777,20 +777,20 @@
 
         <!-- Tab 0: Feature switches -->
         <div class="algo-tab-pane" id="pane-algo-features">
-          <p class="algo-slider-desc">Choose which community services fmhytube may contact. Each request includes the YouTube video ID and, like any web request, your IP address. Your choices are saved only in this browser.</p>
+          <p class="algo-slider-desc">Choose which community services fmhytube may contact. Requests include YouTube video IDs and, like any web request, your IP address. Your choices are saved only in this browser.</p>
           <label class="settings-row" for="setting-sponsorblock">
             <span class="settings-row-text">
-              <span class="settings-row-title">Skip sponsors (SponsorBlock)</span>
-              <span class="settings-row-desc">Skips sponsor, self-promo, interaction, intro and outro segments while you watch. Contacts sponsor.ajay.app.</span>
+              <span class="settings-row-title" id="setting-sponsorblock-title">Skip sponsors (SponsorBlock)</span>
+              <span class="settings-row-desc" id="setting-sponsorblock-desc">Skips sponsor, self-promo, interaction, intro and outro segments while you watch. Sends the ID of the video you play to sponsor.ajay.app.</span>
             </span>
-            <input type="checkbox" class="settings-switch" id="setting-sponsorblock" role="switch" />
+            <input type="checkbox" class="settings-switch" id="setting-sponsorblock" role="switch" aria-labelledby="setting-sponsorblock-title" aria-describedby="setting-sponsorblock-desc" />
           </label>
           <label class="settings-row" for="setting-dearrow">
             <span class="settings-row-text">
-              <span class="settings-row-title">Clean titles &amp; thumbnails (DeArrow)</span>
-              <span class="settings-row-desc">Swaps clickbait titles and thumbnails for community-made ones. Contacts sponsor.ajay.app and dearrow-thumb.ajay.app.</span>
+              <span class="settings-row-title" id="setting-dearrow-title">Clean titles &amp; thumbnails (DeArrow)</span>
+              <span class="settings-row-desc" id="setting-dearrow-desc">Swaps clickbait titles and thumbnails for community-made ones. Sends the IDs of the videos shown on screen, not only the ones you play, to sponsor.ajay.app and dearrow-thumb.ajay.app. Titles already fetched stay cached in this browser.</span>
             </span>
-            <input type="checkbox" class="settings-switch" id="setting-dearrow" role="switch" />
+            <input type="checkbox" class="settings-switch" id="setting-dearrow" role="switch" aria-labelledby="setting-dearrow-title" aria-describedby="setting-dearrow-desc" />
           </label>
         </div>
 
@@ -869,7 +869,7 @@
         <dl class="keys">
           <dt><kbd>/</kbd></dt><dd>Focus search bar</dd>
           <dt><kbd>?</kbd></dt><dd>Open shortcuts modal</dd>
-          <dt><kbd>a</kbd></dt><dd>Open Settings (My Algorithm tabs)</dd>
+          <dt><kbd>a</kbd></dt><dd>Open Settings (starts on Taste Breakdown)</dd>
           <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous video card</dd>
           <dt><kbd>Enter</kbd></dt><dd>Play selected video</dd>
           <dt><kbd>l</kbd></dt><dd>Like video</dd>
